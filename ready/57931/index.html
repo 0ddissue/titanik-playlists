@@ -258,15 +258,18 @@
     updateCassette();
   });
 
+  cassette.addEventListener('load', updateCassette);
+  window.addEventListener('resize', updateCassette);
+
   function updateCassette() {
-    if (!playing && cassette.complete) {
-      still.style.display = 'block';
-      cassette.style.display = 'none';
+    if (!playing) {
+      still.width = cassette.offsetWidth;
+      still.height = cassette.offsetHeight;
       const ctx = still.getContext('2d');
       ctx.drawImage(cassette, 0, 0, still.width, still.height);
+      still.classList.add('show');
     } else {
-      still.style.display = 'none';
-      cassette.style.display = 'block';
+      still.classList.remove('show');
     }
   }
 
