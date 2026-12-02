@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<script defer src="https://cloud.umami.is/script.js" data-website-id="9f81cbdc-96dc-4ce3-86f3-2131fbf2d56d"></script>
+<title>Репчик для Дмитрия</title>
+<link rel="preconnect" href="https://archive.org" crossorigin>
+<link rel="dns-prefetch" href="https://archive.org">
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: #000; color: #fff;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .wrap { max-width: 460px; margin: 0 auto; padding: 24px 20px 40px; }
+  .cassette-wrap { position: relative; margin-bottom: 20px; }
+  .cassette { width: 100%; border-radius: 14px; display: block; }
+  .still { position: absolute; top: 0; left: 0; width: 100%; height: 100%; border-radius: 14px; display: none; }
+  .still.show { display: block; }
+  .now { display: grid; text-align: center; margin-bottom: 18px; min-height: 48px; }
+  .now > * { grid-area: 1 / 1; }
+  .now-text { transition: opacity 0.35s ease, transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1); }
+  .now-name { font-size: 18px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .now-artist { font-size: 14px; color: #8e8e93; margin-top: 4px; }
+  .controls { display: flex; align-items: center; justify-content: center; gap: 36px; margin-bottom: 26px; }
+  .controls button {
+    background: none; border: none; color: #fff; cursor: pointer; padding: 8px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .controls button svg { width: 32px; height: 32px; fill: currentColor; }
+  .controls .play { width: 76px; height: 76px; border-radius: 50%; background: #fff; color: #000; padding: 0; }
+  .controls .play svg { width: 34px; height: 34px; }
+  .progress {
+    -webkit-appearance: none; appearance: none; width: 100%; height: 4px; margin: 0 0 14px;
+    border-radius: 2px; outline: none; cursor: pointer;
+    background: linear-gradient(to right, #fff var(--p, 0%), #3a3a3c var(--p, 0%));
+  }
+  .progress::-webkit-slider-thumb {
+    -webkit-appearance: none; width: 18px; height: 18px; margin-top: -7px; border-radius: 50%;
+    background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
+  }
+  .progress::-moz-range-thumb { width: 18px; height: 18px; border: none; border-radius: 50%; background: #fff; }
+  .progress::-moz-range-track { background: transparent; }
+  .drum {
+    position: relative; height: 260px; overflow: hidden;
+    perspective: 700px; touch-action: none; user-select: none; -webkit-user-select: none;
+    cursor: grab;
+    -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 22%, #000 78%, transparent 100%);
+    mask-image: linear-gradient(to bottom, transparent 0%, #000 22%, #000 78%, transparent 100%);
+  }
+  .drum.dragging { cursor: grabbing; }
+  .drum::after {
+    content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 56px; margin-top: -28px;
+    border-radius: 12px; background: rgba(255, 255, 255, 0.08); pointer-events: none;
+  }
+  .list { position: absolute; inset: 0; margin: 0; padding: 0; list-style: none; transform-style: preserve-3d; }
+  .list li {
+    position: absolute; left: 0; right: 0; top: 50%; height: 56px; margin-top: -28px;
+    display: flex; flex-direction: column; justify-content: center; align-items: center;
+    padding: 0 24px; text-align: center; backface-visibility: hidden; cursor: pointer;
+    transition: transform 0.4s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.4s ease;
+  }
+  .drum.dragging .list li { transition: none; }
+  .list li .t {
+    font-size: 19px; font-weight: 500; color: #fff; max-width: 100%;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .list li .a {
+    font-size: 13px; color: #8e8e93; margin-top: 2px; max-width: 100%;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .list li.active .t { color: #ff9f0a; }
+  .promo {
+    display: flex; align-items: center; justify-content: center; width: 100%; height: 48px;
+    border-radius: 12px; background: linear-gradient(180deg, #9929ea, #5808fb); color: #fff;
+    font-size: 17px; font-weight: 600; text-decoration: none; white-space: nowrap; overflow: hidden;
+    opacity: 0; visibility: hidden; transform: translateY(12px) scale(0.6);
+    transition: opacity 0.3s ease, transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1), visibility 0s linear 0.45s;
+    will-change: transform, opacity;
+  }
+  .promo.show {
+    opacity: 1; visibility: visible; transform: none;
+    transition: opacity 0.35s ease, transform 0.6s cubic-bezier(0.34, 1.56, 0.64, 1), visibility 0s;
+  }
+  .promo-text { display: inline-block; transition: opacity 0.25s ease, transform 0.25s ease; }
+  .promo-text.out { opacity: 0; transform: translateY(-6px); }
+  .now.promo-on .now-text { opacity: 0; transform: scale(0.9); pointer-events: none; }
+  @media (prefers-reduced-motion: reduce) {
+    .promo, .promo-text, .now-text { transition-duration: 0.01s !important; }
+  }
+  .list li[hidden] { display: none; }
+  #snow { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; }
+  .wrap { position: relative; z-index: 1; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="cassette-wrap">
+    <img class="cassette" id="cassette" src="cassette-Drap.gif" alt="Кассета">
+    <canvas class="still" id="still"></canvas>
+  </div>
+
+  <div class="now" id="now">
+    <div class="now-text">
+      <div class="now-name" id="name">Нажмите play</div>
+      <div class="now-artist" id="artist">&nbsp;</div>
+    </div>
+    <a class="promo" id="promo" href="../../offer/page/" rel="noopener" data-umami-event="Скидка 25%"><span class="promo-text" id="promoText"></span></a>
+  </div>
+
+  <div class="controls">
+    <button id="prev" aria-label="Назад">
+      <svg viewBox="0 0 24 24"><path d="M6 6h2v12H6zM9.5 12L18 18V6z"/></svg>
+    </button>
+    <button id="toggle" class="play" aria-label="Играть или пауза">
+      <svg id="icon" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+    </button>
+    <button id="next" aria-label="Вперед">
+      <svg viewBox="0 0 24 24"><path d="M16 6h2v12h-2zM6 18l8.5-6L6 6z"/></svg>
+    </button>
+  </div>
+
+  <input type="range" class="progress" id="progress" min="0" max="1000" value="0" aria-label="Прогресс трека">
+  <div class="drum" id="drum"><ol class="list" id="list"></ol></div>
+</div>
+
+<audio id="audio" preload="metadata"></audio>
+<canvas id="snow" aria-hidden="true"></canvas>
+<script>
+  (() => {
+    const canvas = document.getElementById('snow');
+    const ctx = canvas.getContext('2d');
+    const flakes = [];
+    const COUNT = 28;
+    const SYMBOLS = ['*', '.', '*', '·'];
+    let w = 0, h = 0, dpr = 1;
+
+    function resize() {
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      w = window.innerWidth;
+      h = window.innerHeight;
+      canvas.width = w * dpr;
+      canvas.height = h * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    function spawn(initial) {
+      return {
+        x: Math.random() * w,
+        y: initial ? Math.random() * h : -20,
+        size: 10 + Math.random() * 12,
+        speed: 0.4 + Math.random() * 0.8,
+        sway: 0.3 + Math.random() * 0.6,
+        phase: Math.random() * Math.PI * 2,
+        char: SYMBOLS[Math.floor(Math.random() * SYMBOLS.length)],
+        alpha: 0.35 + Math.random() * 0.45,
+      };
+    }
+
+    function init() {
+      resize();
+      flakes.length = 0;
+      for (let i = 0; i < COUNT; i++) flakes.push(spawn(true));
+    }
+
+    let last = performance.now();
+    function frame(now) {
+      const dt = Math.min((now - last) / 16.67, 3);
+      last = now;
+      ctx.clearRect(0, 0, w, h);
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      for (const f of flakes) {
+        f.y += f.speed * dt;
+        f.phase += 0.01 * dt;
+        const x = f.x + Math.sin(f.phase) * 18 * f.sway;
+        ctx.globalAlpha = f.alpha;
+        ctx.fillStyle = '#fff';
+        ctx.font = `${f.size}px ui-monospace, Menlo, Consolas, monospace`;
+        ctx.fillText(f.char, x, f.y);
+        if (f.y > h + 20) Object.assign(f, spawn(false));
+      }
+      ctx.globalAlpha = 1;
+      requestAnimationFrame(frame);
+    }
+
+    window.addEventListener('resize', resize);
+    init();
+    requestAnimationFrame(frame);
+  })();
+</script>
+
+<script>
+  const tracks = [{"name":"Ак ак","artist":"","url":"https://archive.org/download/13_20261202/01.%20%D0%90%D0%BA%20%D0%B0%D0%BA.mp3"},{"name":"Старая школа (при участии Блондин)","artist":"","url":"https://archive.org/download/13_20261202/01.%20%D0%A1%D1%82%D0%B0%D1%80%D0%B0%D1%8F%20%D1%88%D0%BA%D0%BE%D0%BB%D0%B0%20%28%D0%BF%D1%80%D0%B8%20%D1%83%D1%87%D0%B0%D1%81%D1%82%D0%B8%D0%B8%20%D0%91%D0%BB%D0%BE%D0%BD%D0%B4%D0%B8%D0%BD%29.mp3"},{"name":"АкиртургаирТ (AkirturgairT)","artist":"","url":"https://archive.org/download/13_20261202/02.%20%D0%90%D0%BA%D0%B8%D1%80%D1%82%D1%83%D1%80%D0%B3%D0%B0%D0%B8%D1%80%D0%A2%20%28AkirturgairT%29.mp3"},{"name":"Витя и Максим","artist":"","url":"https://archive.org/download/13_20261202/02.%20%D0%92%D0%B8%D1%82%D1%8F%20%D0%B8%20%D0%9C%D0%B0%D0%BA%D1%81%D0%B8%D0%BC.mp3"},{"name":"До и после","artist":"","url":"https://archive.org/download/13_20261202/02.%20%D0%94%D0%BE%20%D0%B8%20%D0%BF%D0%BE%D1%81%D0%BB%D0%B5.mp3"},{"name":"Алё, это Пакистан","artist":"","url":"https://archive.org/download/13_20261202/03.%20%D0%90%D0%BB%D1%91%2C%20%D1%8D%D1%82%D0%BE%20%D0%9F%D0%B0%D0%BA%D0%B8%D1%81%D1%82%D0%B0%D0%BD.mp3"},{"name":"Ой, мороз (при участии Словетский)","artist":"","url":"https://archive.org/download/13_20261202/03.%20%D0%9E%D0%B9%2C%20%D0%BC%D0%BE%D1%80%D0%BE%D0%B7%20%28%D0%BF%D1%80%D0%B8%20%D1%83%D1%87%D0%B0%D1%81%D1%82%D0%B8%D0%B8%20%D0%A1%D0%BB%D0%BE%D0%B2%D0%B5%D1%82%D1%81%D0%BA%D0%B8%D0%B9%29.mp3"},{"name":"Ямайка (Jamaika)","artist":"","url":"https://archive.org/download/13_20261202/03.%20%D0%AF%D0%BC%D0%B0%D0%B9%D0%BA%D0%B0%20%28Jamaika%29.mp3"},{"name":"Братц","artist":"","url":"https://archive.org/download/13_20261202/04.%20%D0%91%D1%80%D0%B0%D1%82%D1%86.mp3"},{"name":"Именно та!","artist":"","url":"https://archive.org/download/13_20261202/04.%20%D0%98%D0%BC%D0%B5%D0%BD%D0%BD%D0%BE%20%D1%82%D0%B0%21.mp3"},{"name":"Тесак (Messer)","artist":"","url":"https://archive.org/download/13_20261202/04.%20%D0%A2%D0%B5%D1%81%D0%B0%D0%BA%20%28Messer%29.mp3"},{"name":"Перспектива (Perspectiva)","artist":"","url":"https://archive.org/download/13_20261202/05.%20%D0%9F%D0%B5%D1%80%D1%81%D0%BF%D0%B5%D0%BA%D1%82%D0%B8%D0%B2%D0%B0%20%28Perspectiva%29.mp3"},{"name":"Пол второго (feat. Mad Bustaz)","artist":"","url":"https://archive.org/download/13_20261202/05.%20%D0%9F%D0%BE%D0%BB%20%D0%B2%D1%82%D0%BE%D1%80%D0%BE%D0%B3%D0%BE%20%28feat.%20Mad%20Bustaz%29.mp3"},{"name":"Разговоры (при участии Шима (Братубрат))","artist":"","url":"https://archive.org/download/13_20261202/05.%20%D0%A0%D0%B0%D0%B7%D0%B3%D0%BE%D0%B2%D0%BE%D1%80%D1%8B%20%28%D0%BF%D1%80%D0%B8%20%D1%83%D1%87%D0%B0%D1%81%D1%82%D0%B8%D0%B8%20%D0%A8%D0%B8%D0%BC%D0%B0%20%28%D0%91%D1%80%D0%B0%D1%82%D1%83%D0%B1%D1%80%D0%B0%D1%82%29%29.mp3"},{"name":"А вот так-то","artist":"","url":"https://archive.org/download/13_20261202/06.%20%D0%90%20%D0%B2%D0%BE%D1%82%20%D1%82%D0%B0%D0%BA-%D1%82%D0%BE.mp3"},{"name":"Курвуль (Kurvul')","artist":"","url":"https://archive.org/download/13_20261202/06.%20%D0%9A%D1%83%D1%80%D0%B2%D1%83%D0%BB%D1%8C%20%28Kurvul%27%29.mp3"},{"name":"Сосед (при участии Гера Джио)","artist":"","url":"https://archive.org/download/13_20261202/06.%20%D0%A1%D0%BE%D1%81%D0%B5%D0%B4%20%28%D0%BF%D1%80%D0%B8%20%D1%83%D1%87%D0%B0%D1%81%D1%82%D0%B8%D0%B8%20%D0%93%D0%B5%D1%80%D0%B0%20%D0%94%D0%B6%D0%B8%D0%BE%29.mp3"},{"name":"Была не была","artist":"","url":"https://archive.org/download/13_20261202/07.%20%D0%91%D1%8B%D0%BB%D0%B0%20%D0%BD%D0%B5%20%D0%B1%D1%8B%D0%BB%D0%B0.mp3"},{"name":"Мишаня и Ма (1 Round)","artist":"","url":"https://archive.org/download/13_20261202/07.%20%D0%9C%D0%B8%D1%88%D0%B0%D0%BD%D1%8F%20%D0%B8%20%D0%9C%D0%B0%20%281%20Round%29.mp3"},{"name":"Патриотический","artist":"","url":"https://archive.org/download/13_20261202/07.%20%D0%9F%D0%B0%D1%82%D1%80%D0%B8%D0%BE%D1%82%D0%B8%D1%87%D0%B5%D1%81%D0%BA%D0%B8%D0%B9.mp3"},{"name":"Большой (Big)","artist":"","url":"https://archive.org/download/13_20261202/08.%20%D0%91%D0%BE%D0%BB%D1%8C%D1%88%D0%BE%D0%B9%20%28Big%29.mp3"},{"name":"Ни че не продаете","artist":"","url":"https://archive.org/download/13_20261202/08.%20%D0%9D%D0%B8%20%D1%87%D0%B5%20%D0%BD%D0%B5%20%D0%BF%D1%80%D0%BE%D0%B4%D0%B0%D0%B5%D1%82%D0%B5.mp3"},{"name":"Пусть всегда будет солнце","artist":"","url":"https://archive.org/download/13_20261202/08.%20%D0%9F%D1%83%D1%81%D1%82%D1%8C%20%D0%B2%D1%81%D0%B5%D0%B3%D0%B4%D0%B0%20%D0%B1%D1%83%D0%B4%D0%B5%D1%82%20%D1%81%D0%BE%D0%BB%D0%BD%D1%86%D0%B5.mp3"},{"name":"Who Shot Ya (при участии Раскольников)","artist":"","url":"https://archive.org/download/13_20261202/09.%20Who%20Shot%20Ya%20%28%D0%BF%D1%80%D0%B8%20%D1%83%D1%87%D0%B0%D1%81%D1%82%D0%B8%D0%B8%20%D0%A0%D0%B0%D1%81%D0%BA%D0%BE%D0%BB%D1%8C%D0%BD%D0%B8%D0%BA%D0%BE%D0%B2%29.mp3"},{"name":"Мишаня и Ма (3 Round)","artist":"","url":"https://archive.org/download/13_20261202/09.%20%D0%9C%D0%B8%D1%88%D0%B0%D0%BD%D1%8F%20%D0%B8%20%D0%9C%D0%B0%20%283%20Round%29.mp3"},{"name":"Школа (feat. Белый Рэп)","artist":"","url":"https://archive.org/download/13_20261202/09.%20%D0%A8%D0%BA%D0%BE%D0%BB%D0%B0%20%28feat.%20%D0%91%D0%B5%D0%BB%D1%8B%D0%B9%20%D0%A0%D1%8D%D0%BF%29.mp3"},{"name":"Dalla Bill (Далла Билл)","artist":"","url":"https://archive.org/download/13_20261202/10.%20Dalla%20Bill%20%28%D0%94%D0%B0%D0%BB%D0%BB%D0%B0%20%D0%91%D0%B8%D0%BB%D0%BB%29.mp3"},{"name":"Кругом тонирован","artist":"","url":"https://archive.org/download/13_20261202/10.%20%D0%9A%D1%80%D1%83%D0%B3%D0%BE%D0%BC%20%D1%82%D0%BE%D0%BD%D0%B8%D1%80%D0%BE%D0%B2%D0%B0%D0%BD.mp3"},{"name":"Туда и обратно (при участии Кот Балу)","artist":"","url":"https://archive.org/download/13_20261202/10.%20%D0%A2%D1%83%D0%B4%D0%B0%20%D0%B8%20%D0%BE%D0%B1%D1%80%D0%B0%D1%82%D0%BD%D0%BE%20%28%D0%BF%D1%80%D0%B8%20%D1%83%D1%87%D0%B0%D1%81%D1%82%D0%B8%D0%B8%20%D0%9A%D0%BE%D1%82%20%D0%91%D0%B0%D0%BB%D1%83%29.mp3"},{"name":"Максим на связи","artist":"","url":"https://archive.org/download/13_20261202/11.%20%D0%9C%D0%B0%D0%BA%D1%81%D0%B8%D0%BC%20%D0%BD%D0%B0%20%D1%81%D0%B2%D1%8F%D0%B7%D0%B8.mp3"},{"name":"Москвич (Moskvich)","artist":"","url":"https://archive.org/download/13_20261202/11.%20%D0%9C%D0%BE%D1%81%D0%BA%D0%B2%D0%B8%D1%87%20%28Moskvich%29.mp3"},{"name":"Братушки с улочки... (Brothers From Da Street...)","artist":"","url":"https://archive.org/download/13_20261202/12.%20%D0%91%D1%80%D0%B0%D1%82%D1%83%D1%88%D0%BA%D0%B8%20%D1%81%20%D1%83%D0%BB%D0%BE%D1%87%D0%BA%D0%B8...%20%28Brothers%20From%20Da%20Street...%29.mp3"},{"name":"Пландыши","artist":"","url":"https://archive.org/download/13_20261202/12.%20%D0%9F%D0%BB%D0%B0%D0%BD%D0%B4%D1%8B%D1%88%D0%B8.mp3"},{"name":"Окно (Window)","artist":"","url":"https://archive.org/download/13_20261202/13.%20%D0%9E%D0%BA%D0%BD%D0%BE%20%28Window%29.mp3"},{"name":"У щет мен","artist":"","url":"https://archive.org/download/13_20261202/13.%20%D0%A3%20%D1%89%D0%B5%D1%82%20%D0%BC%D0%B5%D0%BD.mp3"},{"name":"Зубы Пу (Pu's Teeth)","artist":"","url":"https://archive.org/download/13_20261202/14.%20%D0%97%D1%83%D0%B1%D1%8B%20%D0%9F%D1%83%20%28Pu%27s%20Teeth%29.mp3"},{"name":"Слышь, малыш","artist":"","url":"https://archive.org/download/13_20261202/14.%20%D0%A1%D0%BB%D1%8B%D1%88%D1%8C%2C%20%D0%BC%D0%B0%D0%BB%D1%8B%D1%88.mp3"},{"name":"Hard Work (Сложная работа)","artist":"","url":"https://archive.org/download/13_20261202/15.%20Hard%20Work%20%28%D0%A1%D0%BB%D0%BE%D0%B6%D0%BD%D0%B0%D1%8F%20%D1%80%D0%B0%D0%B1%D0%BE%D1%82%D0%B0%29.mp3"},{"name":"Эй, не пизди!","artist":"","url":"https://archive.org/download/13_20261202/15.%20%D0%AD%D0%B9%2C%20%D0%BD%D0%B5%20%D0%BF%D0%B8%D0%B7%D0%B4%D0%B8%21.mp3"},{"name":"На Ванин квартал (On Da Vanin's Hood)","artist":"","url":"https://archive.org/download/13_20261202/16.%20%D0%9D%D0%B0%20%D0%92%D0%B0%D0%BD%D0%B8%D0%BD%20%D0%BA%D0%B2%D0%B0%D1%80%D1%82%D0%B0%D0%BB%20%28On%20Da%20Vanin%27s%20Hood%29.mp3"},{"name":"Ы да Ы","artist":"","url":"https://archive.org/download/13_20261202/16.%20%D0%AB%20%D0%B4%D0%B0%20%D0%AB.mp3"},{"name":"Про движения (About Movings)","artist":"","url":"https://archive.org/download/13_20261202/17.%20%D0%9F%D1%80%D0%BE%20%D0%B4%D0%B2%D0%B8%D0%B6%D0%B5%D0%BD%D0%B8%D1%8F%20%28About%20Movings%29.mp3"},{"name":"Вот она Даватара (Dovatora Street, This Is It!)","artist":"","url":"https://archive.org/download/13_20261202/18.%20%D0%92%D0%BE%D1%82%20%D0%BE%D0%BD%D0%B0%20%D0%94%D0%B0%D0%B2%D0%B0%D1%82%D0%B0%D1%80%D0%B0%20%28Dovatora%20Street%2C%20This%20Is%20It%21%29.mp3"},{"name":"Мишаня и Ма (2 Round)","artist":"","url":"https://archive.org/download/13_20261202/19.%20%D0%9C%D0%B8%D1%88%D0%B0%D0%BD%D1%8F%20%D0%B8%20%D0%9C%D0%B0%20%282%20Round%29.mp3"},{"name":"Барадашвили (Baradashvilli)","artist":"","url":"https://archive.org/download/13_20261202/20.%20%D0%91%D0%B0%D1%80%D0%B0%D0%B4%D0%B0%D1%88%D0%B2%D0%B8%D0%BB%D0%B8%20%28Baradashvilli%29.mp3"},{"name":"Антрисоль (Antrisol')","artist":"","url":"https://archive.org/download/13_20261202/21.%20%D0%90%D0%BD%D1%82%D1%80%D0%B8%D1%81%D0%BE%D0%BB%D1%8C%20%28Antrisol%27%29.mp3"},{"name":"Killa грамм (Килла Gramm)","artist":"","url":"https://archive.org/download/13_20261202/22.%20Killa%20%D0%B3%D1%80%D0%B0%D0%BC%D0%BC%20%28%D0%9A%D0%B8%D0%BB%D0%BB%D0%B0%20Gramm%29.mp3"},{"name":"Bonus Track","artist":"","url":"https://archive.org/download/13_20261202/23.%20Bonus%20Track.mp3"},{"name":"АК-47 (интро)","artist":"","url":"https://archive.org/download/20.-ft.-guf/01.%20%D0%90%D0%9A-47%20%28%D0%B8%D0%BD%D1%82%D1%80%D0%BE%29.mp3"},{"name":"Большая дама (feat. Tati & DJ Mixoid)","artist":"","url":"https://archive.org/download/20.-ft.-guf/01.%20%D0%91%D0%BE%D0%BB%D1%8C%D1%88%D0%B0%D1%8F%20%D0%B4%D0%B0%D0%BC%D0%B0%20%28feat.%20Tati%20%26%20DJ%20Mixoid%29.mp3"},{"name":"Мути без спешки","artist":"","url":"https://archive.org/download/20.-ft.-guf/01.%20%D0%9C%D1%83%D1%82%D0%B8%20%D0%B1%D0%B5%D0%B7%20%D1%81%D0%BF%D0%B5%D1%88%D0%BA%D0%B8.mp3"},{"name":"На порядок выше","artist":"","url":"https://archive.org/download/20.-ft.-guf/01.%20%D0%9D%D0%B0%20%D0%BF%D0%BE%D1%80%D1%8F%D0%B4%D0%BE%D0%BA%20%D0%B2%D1%8B%D1%88%D0%B5.mp3"},{"name":"Только хардкор (feat. Восточный Округ)","artist":"Триагрутрика","url":"https://archive.org/download/20.-ft.-guf/01.%20%D0%A2%D1%80%D0%B8%D0%B0%D0%B3%D1%80%D1%83%D1%82%D1%80%D0%B8%D0%BA%D0%B0%20-%20%D0%A2%D0%BE%D0%BB%D1%8C%D0%BA%D0%BE%20%D1%85%D0%B0%D1%80%D0%B4%D0%BA%D0%BE%D1%80%20%28feat.%20%D0%92%D0%BE%D1%81%D1%82%D0%BE%D1%87%D0%BD%D1%8B%D0%B9%20%D0%9E%D0%BA%D1%80%D1%83%D0%B3%29.mp3"},{"name":"Чувства","artist":"","url":"https://archive.org/download/20.-ft.-guf/01.%20%D0%A7%D1%83%D0%B2%D1%81%D1%82%D0%B2%D0%B0.mp3"},{"name":"На всю (feat. Вадяра Блюз)","artist":"Jahmal [TGK]","url":"https://archive.org/download/20.-ft.-guf/02.%20Jahmal%20%5BTGK%5D%20-%20%D0%9D%D0%B0%20%D0%B2%D1%81%D1%8E%20%28feat.%20%D0%92%D0%B0%D0%B4%D1%8F%D1%80%D0%B0%20%D0%91%D0%BB%D1%8E%D0%B7%29.mp3"},{"name":"В тепле 2 яйца (ft. QП)","artist":"","url":"https://archive.org/download/20.-ft.-guf/02.%20%D0%92%20%D1%82%D0%B5%D0%BF%D0%BB%D0%B5%202%20%D1%8F%D0%B9%D1%86%D0%B0%20%28ft.%20Q%D0%9F%29.mp3"},{"name":"Дай 5 (feat. Brobizz Clan & DJ Mixoid)","artist":"","url":"https://archive.org/download/20.-ft.-guf/02.%20%D0%94%D0%B0%D0%B9%205%20%28feat.%20Brobizz%20Clan%20%26%20DJ%20Mixoid%29.mp3"},{"name":"Интро","artist":"","url":"https://archive.org/download/20.-ft.-guf/02.%20%D0%98%D0%BD%D1%82%D1%80%D0%BE.mp3"},{"name":"Ревность","artist":"","url":"https://archive.org/download/20.-ft.-guf/02.%20%D0%A0%D0%B5%D0%B2%D0%BD%D0%BE%D1%81%D1%82%D1%8C.mp3"},{"name":"Так плачет весна","artist":"","url":"https://archive.org/download/20.-ft.-guf/02.%20%D0%A2%D0%B0%D0%BA%20%D0%BF%D0%BB%D0%B0%D1%87%D0%B5%D1%82%20%D0%B2%D0%B5%D1%81%D0%BD%D0%B0.mp3"},{"name":"No Pasaran!!! (feat. Ноггано)","artist":"","url":"https://archive.org/download/20.-ft.-guf/03.%20No%20Pasaran%21%21%21%20%28feat.%20%D0%9D%D0%BE%D0%B3%D0%B3%D0%B0%D0%BD%D0%BE%29.mp3"},{"name":"5 декабря (feat. Кот Балу)","artist":"VibeTGK","url":"https://archive.org/download/20.-ft.-guf/03.%20VibeTGK%20-%205%20%D0%B4%D0%B5%D0%BA%D0%B0%D0%B1%D1%80%D1%8F%20%28feat.%20%D0%9A%D0%BE%D1%82%20%D0%91%D0%B0%D0%BB%D1%83%29.mp3"},{"name":"Мама","artist":"","url":"https://archive.org/download/20.-ft.-guf/03.%20%D0%9C%D0%B0%D0%BC%D0%B0.mp3"},{"name":"На аккордеоне","artist":"","url":"https://archive.org/download/20.-ft.-guf/03.%20%D0%9D%D0%B0%20%D0%B0%D0%BA%D0%BA%D0%BE%D1%80%D0%B4%D0%B5%D0%BE%D0%BD%D0%B5.mp3"},{"name":"Наши люди","artist":"","url":"https://archive.org/download/20.-ft.-guf/03.%20%D0%9D%D0%B0%D1%88%D0%B8%20%D0%BB%D1%8E%D0%B4%D0%B8.mp3"},{"name":"Несложный сложенный","artist":"","url":"https://archive.org/download/20.-ft.-guf/03.%20%D0%9D%D0%B5%D1%81%D0%BB%D0%BE%D0%B6%D0%BD%D1%8B%D0%B9%20%D1%81%D0%BB%D0%BE%D0%B6%D0%B5%D0%BD%D0%BD%D1%8B%D0%B9.mp3"},{"name":"Папин бродяга, мамин симпотяга (feat. Каспийский Груз)","artist":"Jahmal [TGK]","url":"https://archive.org/download/20.-ft.-guf/04.%20Jahmal%20%5BTGK%5D%20-%20%D0%9F%D0%B0%D0%BF%D0%B8%D0%BD%20%D0%B1%D1%80%D0%BE%D0%B4%D1%8F%D0%B3%D0%B0%2C%20%D0%BC%D0%B0%D0%BC%D0%B8%D0%BD%20%D1%81%D0%B8%D0%BC%D0%BF%D0%BE%D1%82%D1%8F%D0%B3%D0%B0%20%28feat.%20%D0%9A%D0%B0%D1%81%D0%BF%D0%B8%D0%B9%D1%81%D0%BA%D0%B8%D0%B9%20%D0%93%D1%80%D1%83%D0%B7%29.mp3"},{"name":"Домашняя работа (feat. Школьник, Бау & DJ Mixoid)","artist":"","url":"https://archive.org/download/20.-ft.-guf/04.%20%D0%94%D0%BE%D0%BC%D0%B0%D1%88%D0%BD%D1%8F%D1%8F%20%D1%80%D0%B0%D0%B1%D0%BE%D1%82%D0%B0%20%28feat.%20%D0%A8%D0%BA%D0%BE%D0%BB%D1%8C%D0%BD%D0%B8%D0%BA%2C%20%D0%91%D0%B0%D1%83%20%26%20DJ%20Mixoid%29.mp3"},{"name":"Мы берем это на улицах","artist":"","url":"https://archive.org/download/20.-ft.-guf/04.%20%D0%9C%D1%8B%20%D0%B1%D0%B5%D1%80%D0%B5%D0%BC%20%D1%8D%D1%82%D0%BE%20%D0%BD%D0%B0%20%D1%83%D0%BB%D0%B8%D1%86%D0%B0%D1%85.mp3"},{"name":"Ты та...","artist":"","url":"https://archive.org/download/20.-ft.-guf/04.%20%D0%A2%D1%8B%20%D1%82%D0%B0....mp3"},{"name":"Чё ты паришься (ft. Айк Дым)","artist":"","url":"https://archive.org/download/20.-ft.-guf/04.%20%D0%A7%D1%91%20%D1%82%D1%8B%20%D0%BF%D0%B0%D1%80%D0%B8%D1%88%D1%8C%D1%81%D1%8F%20%28ft.%20%D0%90%D0%B9%D0%BA%20%D0%94%D1%8B%D0%BC%29.mp3"},{"name":"Я не люблю наркотики (ft. Sidr)","artist":"","url":"https://archive.org/download/20.-ft.-guf/04.%20%D0%AF%20%D0%BD%D0%B5%20%D0%BB%D1%8E%D0%B1%D0%BB%D1%8E%20%D0%BD%D0%B0%D1%80%D0%BA%D0%BE%D1%82%D0%B8%D0%BA%D0%B8%20%28ft.%20Sidr%29.mp3"},{"name":"Смекалочка (feat. ВСИГМЕ)","artist":"BiG MiC TGK","url":"https://archive.org/download/20.-ft.-guf/05.%20BiG%20MiC%20TGK%20-%20%D0%A1%D0%BC%D0%B5%D0%BA%D0%B0%D0%BB%D0%BE%D1%87%D0%BA%D0%B0%20%28feat.%20%D0%92%D0%A1%D0%98%D0%93%D0%9C%D0%95%29.mp3"},{"name":"Вокруг шум","artist":"","url":"https://archive.org/download/20.-ft.-guf/05.%20%D0%92%D0%BE%D0%BA%D1%80%D1%83%D0%B3%20%D1%88%D1%83%D0%BC.mp3"},{"name":"И мне не понять","artist":"","url":"https://archive.org/download/20.-ft.-guf/05.%20%D0%98%20%D0%BC%D0%BD%D0%B5%20%D0%BD%D0%B5%20%D0%BF%D0%BE%D0%BD%D1%8F%D1%82%D1%8C.mp3"},{"name":"Качели (ft. Guf)","artist":"","url":"https://archive.org/download/20.-ft.-guf/05.%20%D0%9A%D0%B0%D1%87%D0%B5%D0%BB%D0%B8%20%28ft.%20Guf%29.mp3"},{"name":"Моя игра (ft. Dead Василь)","artist":"","url":"https://archive.org/download/20.-ft.-guf/05.%20%D0%9C%D0%BE%D1%8F%20%D0%B8%D0%B3%D1%80%D0%B0%20%28ft.%20Dead%20%D0%92%D0%B0%D1%81%D0%B8%D0%BB%D1%8C%29.mp3"},{"name":"Ху-й-на-нэ (feat. Ноггано & DJ Mixoid)","artist":"","url":"https://archive.org/download/20.-ft.-guf/05.%20%D0%A5%D1%83-%D0%B9-%D0%BD%D0%B0-%D0%BD%D1%8D%20%28feat.%20%D0%9D%D0%BE%D0%B3%D0%B3%D0%B0%D0%BD%D0%BE%20%26%20DJ%20Mixoid%29.mp3"},{"name":"Ты ничего не понял (feat. Ямыч, Tip)","artist":"Dj Puza TGK","url":"https://archive.org/download/20.-ft.-guf/06.%20Dj%20Puza%20TGK%20-%20%D0%A2%D1%8B%20%D0%BD%D0%B8%D1%87%D0%B5%D0%B3%D0%BE%20%D0%BD%D0%B5%20%D0%BF%D0%BE%D0%BD%D1%8F%D0%BB%20%28feat.%20%D0%AF%D0%BC%D1%8B%D1%87%2C%20Tip%29.mp3"},{"name":"Горячее время","artist":"","url":"https://archive.org/download/20.-ft.-guf/06.%20%D0%93%D0%BE%D1%80%D1%8F%D1%87%D0%B5%D0%B5%20%D0%B2%D1%80%D0%B5%D0%BC%D1%8F.mp3"},{"name":"Здесь не Голливуд (feat. Tony Tonite)","artist":"","url":"https://archive.org/download/20.-ft.-guf/06.%20%D0%97%D0%B4%D0%B5%D1%81%D1%8C%20%D0%BD%D0%B5%20%D0%93%D0%BE%D0%BB%D0%BB%D0%B8%D0%B2%D1%83%D0%B4%20%28feat.%20Tony%20Tonite%29.mp3"},{"name":"Кино","artist":"","url":"https://archive.org/download/20.-ft.-guf/06.%20%D0%9A%D0%B8%D0%BD%D0%BE.mp3"},{"name":"Под 0 (скит)","artist":"","url":"https://archive.org/download/20.-ft.-guf/06.%20%D0%9F%D0%BE%D0%B4%200%20%28%D1%81%D0%BA%D0%B8%D1%82%29.mp3"},{"name":"Сколько ...","artist":"","url":"https://archive.org/download/20.-ft.-guf/06.%20%D0%A1%D0%BA%D0%BE%D0%BB%D1%8C%D0%BA%D0%BE%20....mp3"},{"name":"Фрагмент мозаики (feat. āpxa॰लūxa)","artist":"BiG MiC TGK","url":"https://archive.org/download/20.-ft.-guf/07.%20BiG%20MiC%20TGK%20-%20%D0%A4%D1%80%D0%B0%D0%B3%D0%BC%D0%B5%D0%BD%D1%82%20%D0%BC%D0%BE%D0%B7%D0%B0%D0%B8%D0%BA%D0%B8%20%28feat.%20%C4%81pxa%E0%A5%B0%E0%A4%B2%C5%ABxa%29.mp3"},{"name":"В городской суете","artist":"","url":"https://archive.org/download/20.-ft.-guf/07.%20%D0%92%20%D0%B3%D0%BE%D1%80%D0%BE%D0%B4%D1%81%D0%BA%D0%BE%D0%B9%20%D1%81%D1%83%D0%B5%D1%82%D0%B5.mp3"},{"name":"Калифорния (ft. Tati)","artist":"","url":"https://archive.org/download/20.-ft.-guf/07.%20%D0%9A%D0%B0%D0%BB%D0%B8%D1%84%D0%BE%D1%80%D0%BD%D0%B8%D1%8F%20%28ft.%20Tati%29.mp3"},{"name":"Оля Лукина","artist":"","url":"https://archive.org/download/20.-ft.-guf/07.%20%D0%9E%D0%BB%D1%8F%20%D0%9B%D1%83%D0%BA%D0%B8%D0%BD%D0%B0.mp3"},{"name":"Откуда ты приехал (feat. Триагрутрика)","artist":"","url":"https://archive.org/download/20.-ft.-guf/07.%20%D0%9E%D1%82%D0%BA%D1%83%D0%B4%D0%B0%20%D1%82%D1%8B%20%D0%BF%D1%80%D0%B8%D0%B5%D1%85%D0%B0%D0%BB%20%28feat.%20%D0%A2%D1%80%D0%B8%D0%B0%D0%B3%D1%80%D1%83%D1%82%D1%80%D0%B8%D0%BA%D0%B0%29.mp3"},{"name":"Сестра","artist":"","url":"https://archive.org/download/20.-ft.-guf/07.%20%D0%A1%D0%B5%D1%81%D1%82%D1%80%D0%B0.mp3"},{"name":"Дай мне","artist":"","url":"https://archive.org/download/20.-ft.-guf/08.%20%D0%94%D0%B0%D0%B9%20%D0%BC%D0%BD%D0%B5.mp3"},{"name":"Парень молодой (feat. DJ Mixoid)","artist":"","url":"https://archive.org/download/20.-ft.-guf/08.%20%D0%9F%D0%B0%D1%80%D0%B5%D0%BD%D1%8C%20%D0%BC%D0%BE%D0%BB%D0%BE%D0%B4%D0%BE%D0%B9%20%28feat.%20DJ%20Mixoid%29.mp3"},{"name":"Радиосигналы","artist":"","url":"https://archive.org/download/20.-ft.-guf/08.%20%D0%A0%D0%B0%D0%B4%D0%B8%D0%BE%D1%81%D0%B8%D0%B3%D0%BD%D0%B0%D0%BB%D1%8B.mp3"},{"name":"Страшный фильм (ft. Ноггано)","artist":"","url":"https://archive.org/download/20.-ft.-guf/08.%20%D0%A1%D1%82%D1%80%D0%B0%D1%88%D0%BD%D1%8B%D0%B9%20%D1%84%D0%B8%D0%BB%D1%8C%D0%BC%20%28ft.%20%D0%9D%D0%BE%D0%B3%D0%B3%D0%B0%D0%BD%D0%BE%29.mp3"},{"name":"Харьков-Челябинск (feat. Vendetta)","artist":"Триагрутрика","url":"https://archive.org/download/20.-ft.-guf/08.%20%D0%A2%D1%80%D0%B8%D0%B0%D0%B3%D1%80%D1%83%D1%82%D1%80%D0%B8%D0%BA%D0%B0%20-%20%D0%A5%D0%B0%D1%80%D1%8C%D0%BA%D0%BE%D0%B2-%D0%A7%D0%B5%D0%BB%D1%8F%D0%B1%D0%B8%D0%BD%D1%81%D0%BA%20%28feat.%20Vendetta%29.mp3"},{"name":"Я на Лене (ft. Super Sonic)","artist":"","url":"https://archive.org/download/20.-ft.-guf/08.%20%D0%AF%20%D0%BD%D0%B0%20%D0%9B%D0%B5%D0%BD%D0%B5%20%28ft.%20Super%20Sonic%29.mp3"},{"name":"Джем (feat. Нефтеград)","artist":"VibeTGK","url":"https://archive.org/download/20.-ft.-guf/09.%20VibeTGK%20-%20%D0%94%D0%B6%D0%B5%D0%BC%20%28feat.%20%D0%9D%D0%B5%D1%84%D1%82%D0%B5%D0%B3%D1%80%D0%B0%D0%B4%29.mp3"},{"name":"Армия","artist":"","url":"https://archive.org/download/20.-ft.-guf/09.%20%D0%90%D1%80%D0%BC%D0%B8%D1%8F.mp3"},{"name":"Никогда не сомневался","artist":"","url":"https://archive.org/download/20.-ft.-guf/09.%20%D0%9D%D0%B8%D0%BA%D0%BE%D0%B3%D0%B4%D0%B0%20%D0%BD%D0%B5%20%D1%81%D0%BE%D0%BC%D0%BD%D0%B5%D0%B2%D0%B0%D0%BB%D1%81%D1%8F.mp3"},{"name":"Поверх бита (feat. Ноггано)","artist":"","url":"https://archive.org/download/20.-ft.-guf/09.%20%D0%9F%D0%BE%D0%B2%D0%B5%D1%80%D1%85%20%D0%B1%D0%B8%D1%82%D0%B0%20%28feat.%20%D0%9D%D0%BE%D0%B3%D0%B3%D0%B0%D0%BD%D0%BE%29.mp3"},{"name":"Про Макса","artist":"","url":"https://archive.org/download/20.-ft.-guf/09.%20%D0%9F%D1%80%D0%BE%20%D0%9C%D0%B0%D0%BA%D1%81%D0%B0.mp3"},{"name":"Сложно ft. КРП","artist":"","url":"https://archive.org/download/20.-ft.-guf/09.%20%D0%A1%D0%BB%D0%BE%D0%B6%D0%BD%D0%BE%20ft.%20%D0%9A%D0%A0%D0%9F.mp3"},{"name":"Боссанова","artist":"","url":"https://archive.org/download/20.-ft.-guf/10.%20%D0%91%D0%BE%D1%81%D1%81%D0%B0%D0%BD%D0%BE%D0%B2%D0%B0.mp3"},{"name":"Городское стерео (ft. Смоки Мо)","artist":"","url":"https://archive.org/download/20.-ft.-guf/10.%20%D0%93%D0%BE%D1%80%D0%BE%D0%B4%D1%81%D0%BA%D0%BE%D0%B5%20%D1%81%D1%82%D0%B5%D1%80%D0%B5%D0%BE%20%28ft.%20%D0%A1%D0%BC%D0%BE%D0%BA%D0%B8%20%D0%9C%D0%BE%29.mp3"},{"name":"Не стесняйся (ft. Ноггано)","artist":"","url":"https://archive.org/download/20.-ft.-guf/10.%20%D0%9D%D0%B5%20%D1%81%D1%82%D0%B5%D1%81%D0%BD%D1%8F%D0%B9%D1%81%D1%8F%20%28ft.%20%D0%9D%D0%BE%D0%B3%D0%B3%D0%B0%D0%BD%D0%BE%29.mp3"},{"name":"Русский Trap (feat. DJ Mixoid)","artist":"","url":"https://archive.org/download/20.-ft.-guf/10.%20%D0%A0%D1%83%D1%81%D1%81%D0%BA%D0%B8%D0%B9%20Trap%20%28feat.%20DJ%20Mixoid%29.mp3"},{"name":"Едем из Гоа (feat. Джи Вилкс)","artist":"Триагрутрика","url":"https://archive.org/download/20.-ft.-guf/10.%20%D0%A2%D1%80%D0%B8%D0%B0%D0%B3%D1%80%D1%83%D1%82%D1%80%D0%B8%D0%BA%D0%B0%20-%20%D0%95%D0%B4%D0%B5%D0%BC%20%D0%B8%D0%B7%20%D0%93%D0%BE%D0%B0%20%28feat.%20%D0%94%D0%B6%D0%B8%20%D0%92%D0%B8%D0%BB%D0%BA%D1%81%29.mp3"},{"name":"Юго-восточная Европа","artist":"","url":"https://archive.org/download/20.-ft.-guf/10.%20%D0%AE%D0%B3%D0%BE-%D0%B2%D0%BE%D1%81%D1%82%D0%BE%D1%87%D0%BD%D0%B0%D1%8F%20%D0%95%D0%B2%D1%80%D0%BE%D0%BF%D0%B0.mp3"},{"name":"На мази (feat. Tip)","artist":"Dj Puza TGK","url":"https://archive.org/download/20.-ft.-guf/11.%20Dj%20Puza%20TGK%20-%20%D0%9D%D0%B0%20%D0%BC%D0%B0%D0%B7%D0%B8%20%28feat.%20Tip%29.mp3"},{"name":"Куда надо смотреть","artist":"","url":"https://archive.org/download/20.-ft.-guf/11.%20%D0%9A%D1%83%D0%B4%D0%B0%20%D0%BD%D0%B0%D0%B4%D0%BE%20%D1%81%D0%BC%D0%BE%D1%82%D1%80%D0%B5%D1%82%D1%8C.mp3"},{"name":"Осень","artist":"","url":"https://archive.org/download/20.-ft.-guf/11.%20%D0%9E%D1%81%D0%B5%D0%BD%D1%8C.mp3"},{"name":"Позитивный (скит)","artist":"","url":"https://archive.org/download/20.-ft.-guf/11.%20%D0%9F%D0%BE%D0%B7%D0%B8%D1%82%D0%B8%D0%B2%D0%BD%D1%8B%D0%B9%20%28%D1%81%D0%BA%D0%B8%D1%82%29.mp3"},{"name":"Полина (скит)","artist":"","url":"https://archive.org/download/20.-ft.-guf/11.%20%D0%9F%D0%BE%D0%BB%D0%B8%D0%BD%D0%B0%20%28%D1%81%D0%BA%D0%B8%D1%82%29.mp3"},{"name":"Шутим! Да! (feat. QП & DJ Mixoid)","artist":"","url":"https://archive.org/download/20.-ft.-guf/11.%20%D0%A8%D1%83%D1%82%D0%B8%D0%BC%21%20%D0%94%D0%B0%21%20%28feat.%20Q%D0%9F%20%26%20DJ%20Mixoid%29.mp3"},{"name":"Здорово","artist":"Jahmal [TGK]","url":"https://archive.org/download/20.-ft.-guf/12.%20Jahmal%20%5BTGK%5D%20-%20%D0%97%D0%B4%D0%BE%D1%80%D0%BE%D0%B2%D0%BE.mp3"},{"name":"Гончая","artist":"","url":"https://archive.org/download/20.-ft.-guf/12.%20%D0%93%D0%BE%D0%BD%D1%87%D0%B0%D1%8F.mp3"},{"name":"Заборосносимый","artist":"","url":"https://archive.org/download/20.-ft.-guf/12.%20%D0%97%D0%B0%D0%B1%D0%BE%D1%80%D0%BE%D1%81%D0%BD%D0%BE%D1%81%D0%B8%D0%BC%D1%8B%D0%B9.mp3"},{"name":"Полина","artist":"","url":"https://archive.org/download/20.-ft.-guf/12.%20%D0%9F%D0%BE%D0%BB%D0%B8%D0%BD%D0%B0.mp3"},{"name":"Сон ft. Леся Верба","artist":"","url":"https://archive.org/download/20.-ft.-guf/12.%20%D0%A1%D0%BE%D0%BD%20ft.%20%D0%9B%D0%B5%D1%81%D1%8F%20%D0%92%D0%B5%D1%80%D0%B1%D0%B0.mp3"},{"name":"Урал (feat. Liman, Восточный Округ, Маэстро, Tip & DJ Mixoid)","artist":"","url":"https://archive.org/download/20.-ft.-guf/12.%20%D0%A3%D1%80%D0%B0%D0%BB%20%28feat.%20Liman%2C%20%D0%92%D0%BE%D1%81%D1%82%D0%BE%D1%87%D0%BD%D1%8B%D0%B9%20%D0%9E%D0%BA%D1%80%D1%83%D0%B3%2C%20%D0%9C%D0%B0%D1%8D%D1%81%D1%82%D1%80%D0%BE%2C%20Tip%20%26%20DJ%20Mixoid%29.mp3"},{"name":"Аёуна (feat. Tip)","artist":"Dj Puza TGK","url":"https://archive.org/download/20.-ft.-guf/13.%20Dj%20Puza%20TGK%20-%20%D0%90%D1%91%D1%83%D0%BD%D0%B0%20%28feat.%20Tip%29.mp3"},{"name":"Дас ис фантастик (feat. Ноггано)","artist":"","url":"https://archive.org/download/20.-ft.-guf/13.%20%D0%94%D0%B0%D1%81%20%D0%B8%D1%81%20%D1%84%D0%B0%D0%BD%D1%82%D0%B0%D1%81%D1%82%D0%B8%D0%BA%20%28feat.%20%D0%9D%D0%BE%D0%B3%D0%B3%D0%B0%D0%BD%D0%BE%29.mp3"},{"name":"Ды-ды-дым","artist":"","url":"https://archive.org/download/20.-ft.-guf/13.%20%D0%94%D1%8B-%D0%B4%D1%8B-%D0%B4%D1%8B%D0%BC.mp3"},{"name":"Наше лето ft. Макsим","artist":"","url":"https://archive.org/download/20.-ft.-guf/13.%20%D0%9D%D0%B0%D1%88%D0%B5%20%D0%BB%D0%B5%D1%82%D0%BE%20ft.%20%D0%9C%D0%B0%D0%BAs%D0%B8%D0%BC.mp3"},{"name":"Предприниматель Люба","artist":"","url":"https://archive.org/download/20.-ft.-guf/13.%20%D0%9F%D1%80%D0%B5%D0%B4%D0%BF%D1%80%D0%B8%D0%BD%D0%B8%D0%BC%D0%B0%D1%82%D0%B5%D0%BB%D1%8C%20%D0%9B%D1%8E%D0%B1%D0%B0.mp3"},{"name":"Только память и пепел","artist":"","url":"https://archive.org/download/20.-ft.-guf/13.%20%D0%A2%D0%BE%D0%BB%D1%8C%D0%BA%D0%BE%20%D0%BF%D0%B0%D0%BC%D1%8F%D1%82%D1%8C%20%D0%B8%20%D0%BF%D0%B5%D0%BF%D0%B5%D0%BB.mp3"},{"name":"Классика в нас (feat. Полумягкие)","artist":"VibeTGK","url":"https://archive.org/download/20.-ft.-guf/14.%20VibeTGK%20-%20%D0%9A%D0%BB%D0%B0%D1%81%D1%81%D0%B8%D0%BA%D0%B0%20%D0%B2%20%D0%BD%D0%B0%D1%81%20%28feat.%20%D0%9F%D0%BE%D0%BB%D1%83%D0%BC%D1%8F%D0%B3%D0%BA%D0%B8%D0%B5%29.mp3"},{"name":"А ты чё думал (ft. Восточный Округ)","artist":"","url":"https://archive.org/download/20.-ft.-guf/14.%20%D0%90%20%D1%82%D1%8B%20%D1%87%D1%91%20%D0%B4%D1%83%D0%BC%D0%B0%D0%BB%20%28ft.%20%D0%92%D0%BE%D1%81%D1%82%D0%BE%D1%87%D0%BD%D1%8B%D0%B9%20%D0%9E%D0%BA%D1%80%D1%83%D0%B3%29.mp3"},{"name":"Водка (ft. Купэ)","artist":"","url":"https://archive.org/download/20.-ft.-guf/14.%20%D0%92%D0%BE%D0%B4%D0%BA%D0%B0%20%28ft.%20%D0%9A%D1%83%D0%BF%D1%8D%29.mp3"},{"name":"Делай добро","artist":"","url":"https://archive.org/download/20.-ft.-guf/14.%20%D0%94%D0%B5%D0%BB%D0%B0%D0%B9%20%D0%B4%D0%BE%D0%B1%D1%80%D0%BE.mp3"},{"name":"Сказка","artist":"","url":"https://archive.org/download/20.-ft.-guf/14.%20%D0%A1%D0%BA%D0%B0%D0%B7%D0%BA%D0%B0.mp3"},{"name":"Зять (ft. Жора ''папа'')","artist":"","url":"https://archive.org/download/20.-ft.-guf/15.%20%D0%97%D1%8F%D1%82%D1%8C%20%28ft.%20%D0%96%D0%BE%D1%80%D0%B0%20%27%27%D0%BF%D0%B0%D0%BF%D0%B0%27%27%29.mp3"},{"name":"Кил кил","artist":"","url":"https://archive.org/download/20.-ft.-guf/15.%20%D0%9A%D0%B8%D0%BB%20%D0%BA%D0%B8%D0%BB.mp3"},{"name":"МЖК-овский район (feat. Tony Tonite)","artist":"","url":"https://archive.org/download/20.-ft.-guf/15.%20%D0%9C%D0%96%D0%9A-%D0%BE%D0%B2%D1%81%D0%BA%D0%B8%D0%B9%20%D1%80%D0%B0%D0%B9%D0%BE%D0%BD%20%28feat.%20Tony%20Tonite%29.mp3"},{"name":"Номерок уч. Крестная Семья","artist":"","url":"https://archive.org/download/20.-ft.-guf/15.%20%D0%9D%D0%BE%D0%BC%D0%B5%D1%80%D0%BE%D0%BA%20%D1%83%D1%87.%20%D0%9A%D1%80%D0%B5%D1%81%D1%82%D0%BD%D0%B0%D1%8F%20%D0%A1%D0%B5%D0%BC%D1%8C%D1%8F.mp3"},{"name":"Откуда ты приехал (feat. AK-47)","artist":"Триагрутрика","url":"https://archive.org/download/20.-ft.-guf/15.%20%D0%A2%D1%80%D0%B8%D0%B0%D0%B3%D1%80%D1%83%D1%82%D1%80%D0%B8%D0%BA%D0%B0%20-%20%D0%9E%D1%82%D0%BA%D1%83%D0%B4%D0%B0%20%D1%82%D1%8B%20%D0%BF%D1%80%D0%B8%D0%B5%D1%85%D0%B0%D0%BB%20%28feat.%20AK-47%29.mp3"},{"name":"Hash (feat. Plin)","artist":"BiG MiC TGK","url":"https://archive.org/download/20.-ft.-guf/16.%20BiG%20MiC%20TGK%20-%20Hash%20%28feat.%20Plin%29.mp3"},{"name":"Моё промо","artist":"","url":"https://archive.org/download/20.-ft.-guf/16.%20%D0%9C%D0%BE%D1%91%20%D0%BF%D1%80%D0%BE%D0%BC%D0%BE.mp3"},{"name":"Начальник","artist":"","url":"https://archive.org/download/20.-ft.-guf/16.%20%D0%9D%D0%B0%D1%87%D0%B0%D0%BB%D1%8C%D0%BD%D0%B8%D0%BA.mp3"},{"name":"Нашим пацанам посвящается","artist":"","url":"https://archive.org/download/20.-ft.-guf/16.%20%D0%9D%D0%B0%D1%88%D0%B8%D0%BC%20%D0%BF%D0%B0%D1%86%D0%B0%D0%BD%D0%B0%D0%BC%20%D0%BF%D0%BE%D1%81%D0%B2%D1%8F%D1%89%D0%B0%D0%B5%D1%82%D1%81%D1%8F.mp3"},{"name":"Твой батя (feat. Tati)","artist":"","url":"https://archive.org/download/20.-ft.-guf/16.%20%D0%A2%D0%B2%D0%BE%D0%B9%20%D0%B1%D0%B0%D1%82%D1%8F%20%28feat.%20Tati%29.mp3"},{"name":"Russian Paradise (feat. Ноггано)","artist":"","url":"https://archive.org/download/20.-ft.-guf/17.%20Russian%20Paradise%20%28feat.%20%D0%9D%D0%BE%D0%B3%D0%B3%D0%B0%D0%BD%D0%BE%29.mp3"},{"name":"Встреча","artist":"","url":"https://archive.org/download/20.-ft.-guf/17.%20%D0%92%D1%81%D1%82%D1%80%D0%B5%D1%87%D0%B0.mp3"},{"name":"Облака (Галич)","artist":"","url":"https://archive.org/download/20.-ft.-guf/17.%20%D0%9E%D0%B1%D0%BB%D0%B0%D0%BA%D0%B0%20%28%D0%93%D0%B0%D0%BB%D0%B8%D1%87%29.mp3"},{"name":"Уже час (feat. Каспийский Груз)","artist":"Триагрутрика","url":"https://archive.org/download/20.-ft.-guf/17.%20%D0%A2%D1%80%D0%B8%D0%B0%D0%B3%D1%80%D1%83%D1%82%D1%80%D0%B8%D0%BA%D0%B0%20-%20%D0%A3%D0%B6%D0%B5%20%D1%87%D0%B0%D1%81%20%28feat.%20%D0%9A%D0%B0%D1%81%D0%BF%D0%B8%D0%B9%D1%81%D0%BA%D0%B8%D0%B9%20%D0%93%D1%80%D1%83%D0%B7%29.mp3"},{"name":"Что бы изменилось","artist":"","url":"https://archive.org/download/20.-ft.-guf/17.%20%D0%A7%D1%82%D0%BE%20%D0%B1%D1%8B%20%D0%B8%D0%B7%D0%BC%D0%B5%D0%BD%D0%B8%D0%BB%D0%BE%D1%81%D1%8C.mp3"},{"name":"Фэмили хап (feat. Нефтеград)","artist":"VibeTGK","url":"https://archive.org/download/20.-ft.-guf/18.%20VibeTGK%20-%20%D0%A4%D1%8D%D0%BC%D0%B8%D0%BB%D0%B8%20%D1%85%D0%B0%D0%BF%20%28feat.%20%D0%9D%D0%B5%D1%84%D1%82%D0%B5%D0%B3%D1%80%D0%B0%D0%B4%29.mp3"},{"name":"Второй альбом по счёту (ft. Володя Бывший)","artist":"","url":"https://archive.org/download/20.-ft.-guf/18.%20%D0%92%D1%82%D0%BE%D1%80%D0%BE%D0%B9%20%D0%B0%D0%BB%D1%8C%D0%B1%D0%BE%D0%BC%20%D0%BF%D0%BE%20%D1%81%D1%87%D1%91%D1%82%D1%83%20%28ft.%20%D0%92%D0%BE%D0%BB%D0%BE%D0%B4%D1%8F%20%D0%91%D1%8B%D0%B2%D1%88%D0%B8%D0%B9%29.mp3"},{"name":"По приколу","artist":"","url":"https://archive.org/download/20.-ft.-guf/18.%20%D0%9F%D0%BE%20%D0%BF%D1%80%D0%B8%D0%BA%D0%BE%D0%BB%D1%83.mp3"},{"name":"Мегаполис","artist":"","url":"https://archive.org/download/20.-ft.-guf/19.%20%D0%9C%D0%B5%D0%B3%D0%B0%D0%BF%D0%BE%D0%BB%D0%B8%D1%81.mp3"},{"name":"Под одним небом","artist":"","url":"https://archive.org/download/20.-ft.-guf/19.%20%D0%9F%D0%BE%D0%B4%20%D0%BE%D0%B4%D0%BD%D0%B8%D0%BC%20%D0%BD%D0%B5%D0%B1%D0%BE%D0%BC.mp3"},{"name":"ПНП (feat. Guf)","artist":"Триагрутрика","url":"https://archive.org/download/20.-ft.-guf/19.%20%D0%A2%D1%80%D0%B8%D0%B0%D0%B3%D1%80%D1%83%D1%82%D1%80%D0%B8%D0%BA%D0%B0%20-%20%D0%9F%D0%9D%D0%9F%20%28feat.%20Guf%29.mp3"},{"name":"C тобой (feat. Андриан (Underjazz))","artist":"Jahmal [TGK]","url":"https://archive.org/download/20.-ft.-guf/20.%20Jahmal%20%5BTGK%5D%20-%20C%20%D1%82%D0%BE%D0%B1%D0%BE%D0%B9%20%28feat.%20%D0%90%D0%BD%D0%B4%D1%80%D0%B8%D0%B0%D0%BD%20%28Underjazz%29%29.mp3"},{"name":"Тем кто с нами (ft. Guf, Ноггано)","artist":"","url":"https://archive.org/download/20.-ft.-guf/20.%20%D0%A2%D0%B5%D0%BC%20%D0%BA%D1%82%D0%BE%20%D1%81%20%D0%BD%D0%B0%D0%BC%D0%B8%20%28ft.%20Guf%2C%20%D0%9D%D0%BE%D0%B3%D0%B3%D0%B0%D0%BD%D0%BE%29.mp3"},{"name":"Тоска","artist":"","url":"https://archive.org/download/20.-ft.-guf/20.%20%D0%A2%D0%BE%D1%81%D0%BA%D0%B0.mp3"},{"name":"Каждый день","artist":"VibeTGK","url":"https://archive.org/download/20.-ft.-guf/21.%20VibeTGK%20-%20%D0%9A%D0%B0%D0%B6%D0%B4%D1%8B%D0%B9%20%D0%B4%D0%B5%D0%BD%D1%8C.mp3"},{"name":"Ах, Берёза (аутро)","artist":"","url":"https://archive.org/download/20.-ft.-guf/21.%20%D0%90%D1%85%2C%20%D0%91%D0%B5%D1%80%D1%91%D0%B7%D0%B0%20%28%D0%B0%D1%83%D1%82%D1%80%D0%BE%29.mp3"},{"name":"Сколько воинов","artist":"","url":"https://archive.org/download/20.-ft.-guf/21.%20%D0%A1%D0%BA%D0%BE%D0%BB%D1%8C%D0%BA%D0%BE%20%D0%B2%D0%BE%D0%B8%D0%BD%D0%BE%D0%B2.mp3"},{"name":"По голове себе постучи","artist":"","url":"https://archive.org/download/20.-ft.-guf/22.%20%D0%9F%D0%BE%20%D0%B3%D0%BE%D0%BB%D0%BE%D0%B2%D0%B5%20%D1%81%D0%B5%D0%B1%D0%B5%20%D0%BF%D0%BE%D1%81%D1%82%D1%83%D1%87%D0%B8.mp3"},{"name":"Всем нашим (feat. Регион Снега)","artist":"Триагрутрика","url":"https://archive.org/download/20.-ft.-guf/22.%20%D0%A2%D1%80%D0%B8%D0%B0%D0%B3%D1%80%D1%83%D1%82%D1%80%D0%B8%D0%BA%D0%B0%20-%20%D0%92%D1%81%D0%B5%D0%BC%20%D0%BD%D0%B0%D1%88%D0%B8%D0%BC%20%28feat.%20%D0%A0%D0%B5%D0%B3%D0%B8%D0%BE%D0%BD%20%D0%A1%D0%BD%D0%B5%D0%B3%D0%B0%29.mp3"}];
+  const audio = document.getElementById('audio');
+  const drum = document.getElementById('drum');
+  const cassette = document.getElementById('cassette');
+  const still = document.getElementById('still');
+  const stillCtx = still.getContext('2d');
+  const progress = document.getElementById('progress');
+  let seeking = false;
+  const listEl = document.getElementById('list');
+  const nameEl = document.getElementById('name');
+  const artistEl = document.getElementById('artist');
+  const icon = document.getElementById('icon');
+  const PLAY_PATH = "M8 5v14l11-7z";
+  const PAUSE_PATH = "M6 5h4v14H6zM14 5h4v14h-4z";
+  const N = tracks.length;
+  const ANGLE = 36;
+  const RADIUS = 86;
+  const STEP_PX = 54;
+  const TAP_PX = 6;
+  let index = 0;
+  let offset = 0;
+  let history = [];
+  let drag = null;
+
+  const mod = x => ((x % N) + N) % N;
+
+  tracks.forEach((t, i) => {
+    const li = document.createElement('li');
+    li.dataset.i = i;
+    li.innerHTML = '<span class="t"></span><span class="a"></span>';
+    li.querySelector('.t').textContent = t.name;
+    li.querySelector('.a').textContent = t.artist;
+    listEl.appendChild(li);
+  });
+
+  function render() {
+    const items = listEl.children;
+    for (let i = 0; i < N; i++) {
+      let d = mod(i - offset);
+      if (d > N / 2) d -= N;
+      const a = Math.abs(d);
+      const li = items[i];
+      if (a > 2.6) {
+        if (!li.hidden) {
+          li.hidden = true;
+          li.style.opacity = 0;
+          li.classList.remove('active');
+        }
+        continue;
+      }
+      li.hidden = false;
+      li.style.transform = `rotateX(${-d * ANGLE}deg) translateZ(${RADIUS}px)`;
+      li.style.opacity = Math.max(0, 1 - a * 0.38);
+      li.classList.toggle('active', a < 0.5);
+    }
+  }
+
+  function moveTo(i) {
+    const cur = Math.round(offset);
+    let delta = mod(i - cur);
+    if (delta > N / 2) delta -= N;
+    offset = cur + delta;
+    render();
+  }
+
+  const preloader = new Audio();
+  preloader.preload = 'auto';
+  const saveData = navigator.connection && navigator.connection.saveData;
+  let nextIdx = 0;
+
+  function pickNext() {
+    let i;
+    do { i = Math.floor(Math.random() * N); } while (i === index);
+    return i;
+  }
+
+  function preloadNext() {
+    nextIdx = pickNext();
+    if (!saveData) preloader.src = tracks[nextIdx].url;
+  }
+
+  function setTrack(i, autoplay) {
+    index = i;
+    const t = tracks[i];
+    audio.preload = 'auto';
+    audio.src = t.url;
+    preloadNext();
+    setProgress(0);
+    nameEl.textContent = t.name;
+    artistEl.textContent = t.artist;
+    updateMediaSession();
+    if (autoplay) audio.play();
+  }
+
+  function load(i, autoplay) {
+    const t = mod(i);
+    moveTo(t);
+    setTrack(t, autoplay);
+  }
+
+  function play(i) {
+    if (i === index) { audio.play(); return; }
+    history.push(index);
+    load(i, true);
+  }
+
+  function updateMediaSession() {
+    if (!('mediaSession' in navigator)) return;
+    const t = tracks[index];
+    navigator.mediaSession.metadata = new MediaMetadata({
+      title: t.name,
+      artist: t.artist,
+      album: 'Музыка Анатолия',
+    });
+  }
+
+  if ('mediaSession' in navigator) {
+    navigator.mediaSession.setActionHandler('play', () => audio.play());
+    navigator.mediaSession.setActionHandler('pause', () => audio.pause());
+    navigator.mediaSession.setActionHandler('previoustrack', () => document.getElementById('prev').click());
+    navigator.mediaSession.setActionHandler('nexttrack', () => document.getElementById('next').click());
+  }
+
+  function setIcon(playing) {
+    icon.querySelector('path').setAttribute('d', playing ? PAUSE_PATH : PLAY_PATH);
+  }
+
+  drum.addEventListener('pointerdown', e => {
+    drag = { y: e.clientY, start: offset, moved: false, id: e.pointerId };
+  });
+
+  drum.addEventListener('pointermove', e => {
+    if (!drag) return;
+    const dy = e.clientY - drag.y;
+    if (!drag.moved && Math.abs(dy) > TAP_PX) {
+      drag.moved = true;
+      drum.setPointerCapture(drag.id);
+      drum.classList.add('dragging');
+    }
+    if (drag.moved) {
+      offset = drag.start - dy / STEP_PX;
+      render();
+    }
+  });
+
+  function endDrag(e) {
+    if (!drag) return;
+    const was = drag;
+    drag = null;
+    if (!was.moved) {
+      const li = document.elementFromPoint(e.clientX, e.clientY)?.closest('li');
+      if (li) play(Number(li.dataset.i));
+      return;
+    }
+    drum.classList.remove('dragging');
+    void drum.offsetWidth;
+    const target = mod(Math.round(offset));
+    offset = Math.round(offset);
+    render();
+    if (target !== index) {
+      history.push(index);
+      setTrack(target, !audio.paused);
+    }
+  }
+
+  drum.addEventListener('pointerup', endDrag);
+  drum.addEventListener('pointercancel', endDrag);
+
+  document.getElementById('toggle').addEventListener('click', () => {
+    if (audio.paused) audio.play(); else audio.pause();
+  });
+  document.getElementById('next').addEventListener('click', () => play(nextIdx));
+  document.getElementById('prev').addEventListener('click', () => {
+    if (history.length) load(history.pop(), true);
+    else load(index - 1, true);
+  });
+  audio.addEventListener('play', () => {
+    setIcon(true);
+    still.classList.remove('show');
+    if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'playing';
+  });
+  audio.addEventListener('pause', () => {
+    setIcon(false);
+    freezeCassette();
+    if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'paused';
+  });
+
+  function freezeCassette() {
+    if (!cassette.naturalWidth) return;
+    still.width = cassette.naturalWidth;
+    still.height = cassette.naturalHeight;
+    stillCtx.drawImage(cassette, 0, 0);
+    still.classList.add('show');
+  }
+  cassette.addEventListener('load', () => { if (audio.paused) freezeCassette(); });
+
+  function setProgress(pct) {
+    progress.value = pct * 1000;
+    progress.style.setProperty('--p', (pct * 100) + '%');
+  }
+  audio.addEventListener('timeupdate', () => {
+    if (seeking || !audio.duration) return;
+    setProgress(audio.currentTime / audio.duration);
+  });
+  progress.addEventListener('input', () => {
+    seeking = true;
+    setProgress(progress.value / 1000);
+  });
+  progress.addEventListener('change', () => {
+    if (audio.duration) audio.currentTime = (progress.value / 1000) * audio.duration;
+    seeking = false;
+  });
+  audio.addEventListener('ended', () => play(nextIdx));
+
+  const nowEl = document.getElementById('now');
+  const promoEl = document.getElementById('promo');
+  const promoText = document.getElementById('promoText');
+  const PROMO_PHRASES = ['\u0417\u0430\u043a\u0430\u0437\u0430\u0442\u044c \u0434\u0440\u0443\u0433\u0438\u0435 \u043a\u043e\u043b\u043b\u0435\u043a\u0446\u0438\u0438', '\u041d\u0430\u0436\u043c\u0438 \u0447\u0442\u043e\u0431\u044b \u0437\u0430\u043a\u0430\u0437\u0430\u0442\u044c'];
+  const PROMO_DURATIONS = [4000, 3000];
+  const PROMO_EVERY = 45000, PROMO_SWAP = 250;
+
+  function swapPhrase(k) {
+    promoText.classList.add('out');
+    setTimeout(() => {
+      promoText.textContent = PROMO_PHRASES[k];
+      promoText.classList.remove('out');
+    }, PROMO_SWAP);
+  }
+
+  function runPromo() {
+    promoText.textContent = PROMO_PHRASES[0];
+    nowEl.classList.add('promo-on');
+    promoEl.classList.add('show');
+    let elapsed = 0;
+    for (let k = 1; k < PROMO_PHRASES.length; k++) {
+      elapsed += PROMO_DURATIONS[k - 1];
+      setTimeout(() => swapPhrase(k), elapsed);
+    }
+    elapsed += PROMO_DURATIONS[PROMO_PHRASES.length - 1];
+    setTimeout(() => {
+      promoEl.classList.remove('show');
+      nowEl.classList.remove('promo-on');
+    }, elapsed);
+  }
+  setInterval(runPromo, PROMO_EVERY);
+
+  load(0, false);
+</script>
+</body>
+</html>
